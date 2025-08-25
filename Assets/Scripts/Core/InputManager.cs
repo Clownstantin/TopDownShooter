@@ -1,3 +1,4 @@
+using Core.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -11,6 +12,7 @@ namespace Core
 
         private Camera _mainCamera;
         private InputSystem_Actions _inputActions;
+        private Transform _playerTransform;
 
         // Input values
         private Vector2 _movementInput;
@@ -26,11 +28,12 @@ namespace Core
         private void Awake()
         {
             _mainCamera = Camera.main;
+            _playerTransform = FindFirstObjectByType<PlayerController>().transform;
             _inputActions = new InputSystem_Actions();
 
             // Auto-detect mobile platform
 #if UNITY_ANDROID || UNITY_IOS
-            _useMobileInput = true;
+            //_useMobileInput = true;
 #endif
         }
 
@@ -47,8 +50,6 @@ namespace Core
 
             _inputActions.Player.Previous.performed += OnWeaponSwitchPerformed;
             _inputActions.Player.Next.performed += OnWeaponSwitchPerformed;
-
-            _inputActions.Player.Look.performed += OnLookPerformed;
         }
 
         private void OnDisable()
@@ -63,19 +64,38 @@ namespace Core
             _inputActions.Player.Previous.performed -= OnWeaponSwitchPerformed;
             _inputActions.Player.Next.performed -= OnWeaponSwitchPerformed;
 
-            _inputActions.Player.Look.performed -= OnLookPerformed;
-
             _inputActions.Disable();
         }
 
-        private void Update()
-        {
-            UpdateAimDirection();
+        private void Update() => UpdateAimDirection();
 
-            // Reset weapon switch input after one frame
+        private void LateUpdate()
+        {
             if (_weaponSwitchInput)
                 _weaponSwitchInput = false;
         }
+
+        private void OnDestroy() => _inputActions?.Dispose();
+
+        #region Mobile Input Methods (called by UI)
+        public void SetMobileMovement(Vector2 movement)
+        {
+            if (_useMobileInput)
+                _movementInput = movement;
+        }
+
+        public void SetMobileFire(bool firing)
+        {
+            if (_useMobileInput)
+                _fireInput = firing;
+        }
+
+        public void SetMobileWeaponSwitch()
+        {
+            if (_useMobileInput)
+                _weaponSwitchInput = true;
+        }
+        #endregion
 
         #region Input Event Handlers
         private void OnMovePerformed(InputAction.CallbackContext context) => _movementInput = context.ReadValue<Vector2>();
@@ -87,48 +107,46 @@ namespace Core
         private void OnAttackCanceled(InputAction.CallbackContext context) => _fireInput = false;
 
         private void OnWeaponSwitchPerformed(InputAction.CallbackContext context) => _weaponSwitchInput = true;
-
-        private void OnLookPerformed(InputAction.CallbackContext context)
-        {
-            if (!_useMobileInput)
-            {
-                // For desktop, Look action provides mouse delta
-            }
-        }
         #endregion
 
         private void UpdateAimDirection()
         {
             if (_useMobileInput)
             {
-                // Mobile: aim towards movement direction or use touch input
-                if (_movementInput.magnitude > _joystickDeadZone)
+                // Check for screen touch (not joystick)
+                bool hasScreenTouch = HasScreenTouchOutsideJoystick();
+
+                if (hasScreenTouch)
                 {
-                    _aimDirection = _movementInput.normalized;
+                    // Aim towards touch position
+                    CalculateAimDirection(true);
                 }
-                else
+                else if (_movementInput.magnitude > _joystickDeadZone)
                 {
-                    // Use touch position if available
-                    var touchPosition = Touchscreen.current?.primaryTouch?.position?.ReadValue();
-                    if (touchPosition.HasValue)
-                    {
-                        Vector3 worldPos = ScreenToWorldPointOnPlane(touchPosition.Value);
-                        Vector3 playerPos = transform.position;
-                        _aimDirection = new Vector2(worldPos.x - playerPos.x, worldPos.z - playerPos.z).normalized;
-                    }
+                    Vector3 movementDir = new(_movementInput.x, 0f, _movementInput.y);
+                    Vector3 dir = movementDir + _playerTransform.position;
+                    _aimDirection = new Vector2(dir.x, dir.z);
                 }
             }
             else
-            {
-                // Desktop: aim towards mouse cursor using raycast to ground plane
-                Vector2? mousePosition = Mouse.current?.position?.ReadValue();
-                if (mousePosition.HasValue)
-                {
-                    Vector3 worldPos = ScreenToWorldPointOnPlane(mousePosition.Value);
-                    Vector3 playerPos = transform.position;
-                    _aimDirection = new Vector2(worldPos.x - playerPos.x, worldPos.z - playerPos.z).normalized;
-                }
-            }
+                CalculateAimDirection();
+        }
+
+        private bool HasScreenTouchOutsideJoystick()
+        {
+            var touch = Touchscreen.current?.primaryTouch;
+            if (touch == null || !touch.press.isPressed)
+                return false;
+
+            Vector2 touchPos = touch.position.ReadValue();
+
+            // For now, assume joystick is in bottom-left quarter of screen
+            Vector2 screenSize = new(Screen.width, Screen.height);
+
+            // Simple check: if touch is in right half or top half of screen, it's not joystick
+            bool isOutsideJoystick = touchPos.x > screenSize.x * 0.5f || touchPos.y > screenSize.y * 0.5f;
+
+            return isOutsideJoystick;
         }
 
         private Vector3 ScreenToWorldPointOnPlane(Vector2 screenPosition)
@@ -136,10 +154,8 @@ namespace Core
             if (_mainCamera == null)
                 return Vector3.zero;
 
-            // Create a ray from camera through screen position
             Ray ray = _mainCamera.ScreenPointToRay(screenPosition);
 
-            // Прямое вычисление пересечения с Y=0 (самый быстрый вариант)
             if (Mathf.Abs(ray.direction.y) > Floats.SmallFloat)
             {
                 float t = -ray.origin.y / ray.direction.y;
@@ -149,37 +165,16 @@ namespace Core
             return Vector3.zero;
         }
 
-        #region Mobile Input Methods (called by UI)
-
-        /// <summary>
-        /// Set mobile input state (called by mobile UI)
-        /// </summary>
-        public void SetMobileMovement(Vector2 movement)
+        private void CalculateAimDirection(bool isMobile = false)
         {
-            if (_useMobileInput)
-                _movementInput = movement;
+            Vector2? targetPos = isMobile ? Touchscreen.current?.primaryTouch?.position.ReadValue()
+                                          : Mouse.current?.position.ReadValue();
+            if (targetPos.HasValue)
+            {
+                Vector3 worldPos = ScreenToWorldPointOnPlane(targetPos.Value);
+                Vector3 dir = worldPos - _playerTransform.position;
+                _aimDirection = new Vector2(dir.x, dir.z);
+            }
         }
-
-        /// <summary>
-        /// Set mobile fire input (called by mobile UI)
-        /// </summary>
-        public void SetMobileFire(bool firing)
-        {
-            if (_useMobileInput)
-                _fireInput = firing;
-        }
-
-        /// <summary>
-        /// Set mobile weapon switch (called by mobile UI)
-        /// </summary>
-        public void SetMobileWeaponSwitch()
-        {
-            if (_useMobileInput)
-                _weaponSwitchInput = true;
-        }
-
-        #endregion
-
-        private void OnDestroy() => _inputActions?.Dispose();
     }
 }

@@ -1,63 +1,62 @@
-using Core;
 using UnityEngine;
 
-namespace Weapons
+namespace Core.Weapons
 {
     public abstract class BaseWeapon : MonoBehaviour, IWeapon
     {
         [Header("Weapon Settings")]
-        [SerializeField] protected string _weaponName = "Base Weapon";
-        [SerializeField] protected float _fireRate = 1f;
-        [SerializeField] protected int _damage = 10;
-        [SerializeField] protected float _projectileSpeed = 10f;
-        [SerializeField] protected Projectile _projectilePrefab;
+        [SerializeField] protected string weaponName = "Base Weapon";
+        [SerializeField] protected float fireRate = 1f;
+        [SerializeField] protected int damage = 10;
+        [SerializeField] protected float projectileSpeed = 10f;
+        [SerializeField] protected Projectile projectilePrefab;
+        [SerializeField] protected Transform firePoint;
 
-        protected float _lastFireTime;
-        protected PoolManager _poolManager;
-        protected EventSystem _eventSystem;
+        protected float lastFireTime;
+        protected PoolManager poolManager;
+        protected EventSystem eventSystem;
 
-        public string WeaponName => _weaponName;
-        public float FireRate => _fireRate;
-        public virtual bool CanFire => Time.time >= _lastFireTime + (1f / _fireRate);
+        public string WeaponName => weaponName;
+        public float FireRate => fireRate;
+        public virtual bool CanFire => Time.time >= lastFireTime + (1f / fireRate);
 
         protected virtual void Start()
         {
-            _poolManager = ServiceLocator.Get<PoolManager>();
-            _eventSystem = ServiceLocator.Get<EventSystem>();
+            poolManager = ServiceLocator.Get<PoolManager>();
+            eventSystem = ServiceLocator.Get<EventSystem>();
 
-            _poolManager.CreatePool($"{_weaponName}_Projectiles", _projectilePrefab, 20);
+            string poolName = GetPoolName();
+            poolManager.CreatePool(poolName, projectilePrefab, 20);
         }
 
-        public abstract void Fire(Vector2 direction, Vector2 origin);
+        public abstract void Fire(Vector2 direction);
 
         public virtual void Reload() { }
 
-        protected virtual void CreateProjectile(Vector3 origin, Vector3 direction)
+        protected virtual void CreateProjectile(Vector3 targetDirection)
         {
-            if (_projectilePrefab == null)
+            if (projectilePrefab == null)
             {
-                Debug.LogWarning($"No projectile prefab assigned to {_weaponName}");
+                Debug.LogWarning($"No projectile prefab assigned to {weaponName}");
                 return;
             }
 
-            Projectile projectile = null;
+            Vector3 origin = firePoint.position;
+            Vector3 fireDirection = firePoint.forward;
 
-            // Try to get from pool first
-            if (_poolManager != null)
-                projectile = _poolManager.GetFromPool<Projectile>($"{_weaponName}_Projectiles");
+            // Apply accuracy and spread calculations here if needed
+            Vector3 finalDirection = CalculateFinalDirection(fireDirection, targetDirection);
 
-            // Fallback to instantiation if pool is not available
-            if (projectile == null)
-            {
-                Projectile projectileObj = Instantiate(_projectilePrefab, origin, Quaternion.identity);
-                projectile = projectileObj.GetComponent<Projectile>();
-            }
+            string poolName = GetPoolName();
+            Projectile projectile = poolManager.GetFromPool<Projectile>(poolName);
+            projectile.transform.position = origin;
+            projectile.Initialize(finalDirection, projectileSpeed, damage, gameObject.tag, poolName);
+        }
 
-            if (projectile != null)
-            {
-                projectile.Initialize(direction, _projectileSpeed, _damage, gameObject.tag);
-                projectile.transform.position = origin;
-            }
+        protected virtual Vector3 CalculateFinalDirection(Vector3 firePointDirection, Vector3 targetDirection)
+        {
+            // Override in derived classes for modifications
+            return firePointDirection.normalized;
         }
 
         protected virtual Vector3 CalculateProjectileDirection(Vector2 direction2D)
@@ -67,5 +66,7 @@ namespace Weapons
         }
 
         protected virtual Vector3 Convert2DTo3D(Vector2 position2D, float yOffset = 0f) => new(position2D.x, yOffset, position2D.y);
+
+        private string GetPoolName() => $"{weaponName}_{Strings.ProjectileTag}";
     }
 }

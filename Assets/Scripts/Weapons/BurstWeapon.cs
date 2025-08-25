@@ -1,11 +1,8 @@
-using UnityEngine;
 using System.Collections;
+using UnityEngine;
 
-namespace Weapons
+namespace Core.Weapons
 {
-    /// <summary>
-    /// Burst weapon that fires multiple projectiles in quick succession
-    /// </summary>
     public class BurstWeapon : BaseWeapon
     {
         [Header("Burst Settings")]
@@ -16,79 +13,65 @@ namespace Weapons
 
         private bool _isBursting = false;
         private Coroutine _burstCoroutine;
+        private int _currentShotIndex = 0;
 
         public override bool CanFire => base.CanFire && !_isBursting;
 
-        protected override void Start()
-        {
-            _weaponName = "Burst Fire";
-            _fireRate = 1.5f; // 1.5 bursts per second
-            _damage = 12;
-            _projectileSpeed = 18f;
-            
-            base.Start();
-        }
-
-        public override void Fire(Vector2 direction, Vector2 origin)
+        public override void Fire(Vector2 direction)
         {
             if (!CanFire)
                 return;
 
-            _lastFireTime = Time.time;
-            
-            // Start burst coroutine
+            lastFireTime = Time.time;
+
             if (_burstCoroutine != null)
-            {
                 StopCoroutine(_burstCoroutine);
-            }
-            
-            _burstCoroutine = StartCoroutine(FireBurst(direction, origin));
+
+            _burstCoroutine = StartCoroutine(FireBurst(direction));
         }
 
-        private IEnumerator FireBurst(Vector2 direction, Vector2 origin)
+        private IEnumerator FireBurst(Vector2 direction)
         {
             _isBursting = true;
 
-            Vector3 origin3D = Convert2DTo3D(origin, transform.position.y);
-            Vector3 baseDirection = CalculateProjectileDirection(direction);
+            Vector3 targetDirection = CalculateProjectileDirection(direction);
 
             for (int i = 0; i < _burstCount; i++)
             {
-                Vector3 shotDirection = CalculateBurstDirection(baseDirection, i);
-                CreateProjectile(origin3D, shotDirection);
+                // Store current shot index for CalculateFinalDirection
+                _currentShotIndex = i;
+                CreateProjectile(targetDirection);
 
                 // Wait before next shot (except for the last one)
                 if (i < _burstCount - 1)
-                {
                     yield return new WaitForSeconds(_burstDelay);
-                }
             }
 
             _isBursting = false;
-            Debug.Log($"{_weaponName} burst completed!");
+            Debug.Log($"{weaponName} burst completed!");
         }
 
-        private Vector3 CalculateBurstDirection(Vector3 baseDirection, int shotIndex)
+        protected override Vector3 CalculateFinalDirection(Vector3 firePointDirection, Vector3 targetDirection)
         {
             if (_burstCount == 1)
-                return baseDirection;
+                return firePointDirection;
 
-            Vector3 shotDirection = baseDirection;
+            Vector3 shotDirection;
 
             if (_randomSpread)
             {
                 // Random spread for each shot
                 float randomAngle = Random.Range(-_spreadAngle, _spreadAngle);
                 Quaternion spreadRotation = Quaternion.AngleAxis(randomAngle, Vector3.up);
-                shotDirection = spreadRotation * baseDirection;
+                shotDirection = spreadRotation * firePointDirection;
             }
             else
             {
                 // Even spread across the burst
                 float angleStep = _spreadAngle * 2f / (_burstCount - 1);
-                float angle = -_spreadAngle + (angleStep * shotIndex);
+                float angle = -_spreadAngle + (angleStep * _currentShotIndex);
                 Quaternion spreadRotation = Quaternion.AngleAxis(angle, Vector3.up);
-                shotDirection = spreadRotation * baseDirection;
+                shotDirection = spreadRotation * firePointDirection;
             }
 
             return shotDirection;

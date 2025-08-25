@@ -1,11 +1,7 @@
-using Core;
 using UnityEngine;
 
-namespace Weapons
+namespace Core.Weapons
 {
-    /// <summary>
-    /// Projectile component for bullets and other projectiles
-    /// </summary>
     public class Projectile : MonoBehaviour, IPoolable
     {
         [Header("Projectile Settings")]
@@ -16,22 +12,14 @@ namespace Weapons
         private float _speed;
         private int _damage;
         private string _ownerTag;
+        private string _poolName;
         private float _spawnTime;
         private Rigidbody _rigidbody;
         private bool _isActive;
 
         public bool IsActive => _isActive;
 
-        private void Awake()
-        {
-            _rigidbody = GetComponent<Rigidbody>();
-            if (_rigidbody == null)
-            {
-                _rigidbody = gameObject.AddComponent<Rigidbody>();
-                _rigidbody.useGravity = false;
-                _rigidbody.freezeRotation = true;
-            }
-        }
+        private void Awake() => _rigidbody = GetComponent<Rigidbody>();
 
         private void Update()
         {
@@ -71,13 +59,14 @@ namespace Weapons
             OnDespawn();
         }
 
-        public void Initialize(Vector3 direction, float speed, int damage, string ownerTag)
+        public void Initialize(Vector3 direction, float speed, int damage, string ownerTag, string poolName)
         {
             _direction = direction.normalized;
             _speed = speed;
             _damage = damage;
             _ownerTag = ownerTag;
             _spawnTime = Time.time;
+            _poolName = poolName;
 
             // Set velocity
             if (_rigidbody != null)
@@ -86,6 +75,8 @@ namespace Weapons
             // Rotate to face direction
             if (_direction != Vector3.zero)
                 transform.rotation = Quaternion.LookRotation(_direction);
+
+            OnSpawn();
         }
 
         public void OnSpawn()
@@ -105,7 +96,7 @@ namespace Weapons
             // Return to pool 
             PoolManager poolManager = ServiceLocator.Get<PoolManager>();
             if (poolManager != null)
-                poolManager.ReturnToPool("Projectiles", this);
+                poolManager.ReturnToPool(_poolName, this);
             else
                 gameObject.SetActive(false);
         }

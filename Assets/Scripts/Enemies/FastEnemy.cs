@@ -24,16 +24,16 @@ namespace Core.Enemies
             base.Awake();
 
             // Configure fast enemy stats
-            _maxHealth = 15;
-            _moveSpeed = 4f;
-            _contactDamage = 1;
-            _scoreValue = 15;
+            maxHealth = 15;
+            moveSpeed = 4f;
+            contactDamage = 1;
+            scoreValue = 15;
 
             // Apply settings to components
             if (_health != null)
-                _health.SetMaxHealth(_maxHealth);
+                _health.SetMaxHealth(maxHealth);
             if (_movement != null)
-                _movement.SetMoveSpeed(_moveSpeed);
+                _movement.SetMoveSpeed(moveSpeed);
         }
 
         public override void UpdateAI()
@@ -98,7 +98,7 @@ namespace Core.Enemies
 
             // Reset to normal speed
             if (_movement != null)
-                _movement.SetMoveSpeed(_moveSpeed);
+                _movement.SetMoveSpeed(moveSpeed);
         }
 
         public override void OnSpawn()

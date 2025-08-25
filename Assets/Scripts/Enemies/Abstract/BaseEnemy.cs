@@ -6,10 +6,10 @@ namespace Core.Enemies
     public abstract class BaseEnemy : MonoBehaviour, IEnemyAI, IPoolable
     {
         [Header("Enemy Settings")]
-        [SerializeField] protected int _maxHealth = 30;
-        [SerializeField] protected float _moveSpeed = 3f;
-        [SerializeField] protected int _contactDamage = 1;
-        [SerializeField] protected int _scoreValue = 10;
+        [SerializeField] protected int maxHealth = 30;
+        [SerializeField] protected float moveSpeed = 3f;
+        [SerializeField] protected int contactDamage = 1;
+        [SerializeField] protected int scoreValue = 10;
 
         protected Transform _target;
         protected Health _health;
@@ -27,8 +27,8 @@ namespace Core.Enemies
             _movement = GetComponent<Movement>();
 
             // Init components
-            _health.SetMaxHealth(_maxHealth);
-            _movement.SetMoveSpeed(_moveSpeed);
+            _health.SetMaxHealth(maxHealth);
+            _movement.SetMoveSpeed(moveSpeed);
         }
 
         protected virtual void Start()
@@ -60,7 +60,9 @@ namespace Core.Enemies
         {
             // Deal contact damage to player
             if (other.CompareTag(Strings.PlayerTag) && other.TryGetComponent(out Health playerHealth))
-                playerHealth.TakeDamage(_contactDamage);
+                playerHealth.TakeDamage(contactDamage);
+
+            OnDeath();
         }
 
         public virtual void Initialize(Transform target)
@@ -77,7 +79,7 @@ namespace Core.Enemies
             EnemyKilledEvent killedEvent = new()
             {
                 Position = transform.position,
-                Score = _scoreValue
+                Score = scoreValue
             };
             _eventSystem?.Publish(killedEvent);
 

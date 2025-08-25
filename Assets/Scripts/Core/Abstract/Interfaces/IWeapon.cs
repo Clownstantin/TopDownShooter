@@ -4,7 +4,7 @@ namespace Core
 {
     public interface IWeapon
     {
-        void Fire(Vector2 direction, Vector2 origin);
+        void Fire(Vector2 direction);
         bool CanFire { get; }
         string WeaponName { get; }
         float FireRate { get; }

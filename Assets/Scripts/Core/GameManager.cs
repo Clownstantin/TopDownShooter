@@ -39,8 +39,8 @@ namespace Core
         {
             // Initialize core systems
             _eventSystem = new EventSystem();
+            _inputManager = gameObject.GetComponent<InputManager>();
             _poolManager = gameObject.AddComponent<PoolManager>();
-            _inputManager = gameObject.AddComponent<InputManager>();
             gameObject.AddComponent<ServiceLocator>();
 
             // Register services

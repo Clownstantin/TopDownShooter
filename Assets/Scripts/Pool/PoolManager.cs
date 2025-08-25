@@ -7,7 +7,7 @@ namespace Core
     {
         private readonly Dictionary<string, object> _pools = new();
 
-        public ObjectPool<T> CreatePool<T>(string poolName, T prefab, int initialSize = 10, Transform parent = null) where T : Component
+        public ObjectPool<T> CreatePool<T>(string poolName, T prefab, int initialSize = 10) where T : Component
         {
             if (_pools.ContainsKey(poolName))
             {
@@ -15,7 +15,8 @@ namespace Core
                 return _pools[poolName] as ObjectPool<T>;
             }
 
-            var pool = new ObjectPool<T>(prefab, initialSize, parent);
+            Transform parent = new GameObject(poolName).transform;
+            ObjectPool<T> pool = new(prefab, initialSize, parent);
             _pools[poolName] = pool;
             return pool;
         }

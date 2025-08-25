@@ -15,16 +15,16 @@ namespace Core.Enemies
             base.Awake();
 
             // Configure basic enemy stats
-            _maxHealth = 20;
-            _moveSpeed = 2.5f;
-            _contactDamage = 1;
-            _scoreValue = 10;
+            maxHealth = 20;
+            moveSpeed = 2.5f;
+            contactDamage = 1;
+            scoreValue = 10;
 
             // Apply settings to components
             if (_health != null)
-                _health.SetMaxHealth(_maxHealth);
+                _health.SetMaxHealth(maxHealth);
             if (_movement != null)
-                _movement.SetMoveSpeed(_moveSpeed);
+                _movement.SetMoveSpeed(moveSpeed);
         }
 
         public override void UpdateAI()

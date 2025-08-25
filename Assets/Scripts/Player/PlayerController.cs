@@ -1,4 +1,5 @@
 using Components;
+using Core.Weapons;
 using UnityEngine;
 
 namespace Core.Player
@@ -6,14 +7,12 @@ namespace Core.Player
     public class PlayerController : MonoBehaviour
     {
         [Header("Player Settings")]
-        [SerializeField] private Transform _aimTransform;
-        [SerializeField] private LayerMask _enemyLayerMask = -1;
+        [SerializeField] private float _rotationSpeed = 10f;
 
         private IInputHandler _inputHandler;
         private Movement _movement;
         private Health _health;
         private WeaponController _weaponController;
-        private EventSystem _eventSystem;
 
         // Cached components
         private Transform _transform;
@@ -26,31 +25,9 @@ namespace Core.Player
             _movement = GetComponent<Movement>();
             _health = GetComponent<Health>();
             _weaponController = GetComponent<WeaponController>();
-
-            // Add components if missing
-            if (_movement == null)
-                _movement = gameObject.AddComponent<Movement>();
-
-            if (_health == null)
-                _health = gameObject.AddComponent<Health>();
-
-            if (_weaponController == null)
-                _weaponController = gameObject.AddComponent<WeaponController>();
-
-            // Set aim transform to self if not assigned
-            if (_aimTransform == null)
-                _aimTransform = _transform;
         }
 
-        private void Start()
-        {
-            // Get services
-            _inputHandler = ServiceLocator.Get<IInputHandler>();
-            _eventSystem = ServiceLocator.Get<EventSystem>();
-
-            if (_inputHandler == null)
-                Debug.LogError("InputHandler not found! Make sure InputManager is in the scene.");
-        }
+        private void Start() => _inputHandler = ServiceLocator.Get<IInputHandler>();
 
         private void Update()
         {
@@ -71,13 +48,16 @@ namespace Core.Player
 
         private void HandleAiming()
         {
-            Vector2 aimDirection = _inputHandler.AimDirection;
+            Vector2 direction = _inputHandler.AimDirection;
 
-            if (aimDirection.magnitude > Floats.LargeFloat)
+            if (direction.magnitude > Floats.LargeFloat)
             {
-                // Calculate rotation angle
-                float angle = Mathf.Atan2(aimDirection.y, aimDirection.x) * Mathf.Rad2Deg;
-                _aimTransform.rotation = Quaternion.AngleAxis(angle, Vector3.forward);
+                // Calculate target rotation for Y-axis rotation (top-down)
+                float angle = Mathf.Atan2(direction.x, direction.y) * Mathf.Rad2Deg;
+                Quaternion targetRotation = Quaternion.AngleAxis(angle, Vector3.up);
+
+                // Smooth rotation interpolation
+                _transform.rotation = Quaternion.Slerp(_transform.rotation, targetRotation, _rotationSpeed * Time.deltaTime);
             }
         }
 
@@ -86,23 +66,14 @@ namespace Core.Player
             if (_inputHandler.FireInput && _weaponController != null)
             {
                 Vector2 aimDirection = _inputHandler.AimDirection;
-                Vector2 fireOrigin = _aimTransform.position;
-
-                _weaponController.TryFire(aimDirection, fireOrigin);
+                _weaponController.TryFire(aimDirection);
             }
         }
 
         private void HandleWeaponSwitching()
         {
-            if (_inputHandler.WeaponSwitchInput && _weaponController != null)
+            if (_inputHandler.WeaponSwitchInput)
                 _weaponController.SwitchWeapon();
-        }
-
-        private void OnTriggerEnter(Collider other)
-        {
-            // Check if collided with enemy
-            if ((_enemyLayerMask.value & (1 << other.gameObject.layer)) != 0)
-                _health.TakeDamage(1); // Default contact damage
         }
 
         public Vector3 GetPosition() => _transform.position;
