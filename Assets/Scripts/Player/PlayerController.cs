@@ -48,15 +48,14 @@ namespace Core.Player
 
         private void HandleAiming()
         {
-            Vector2 direction = _inputHandler.AimDirection;
+            Vector2 aimDirection = CalculateAimDirection();
 
-            if (direction.magnitude > Floats.LargeFloat)
+            if (aimDirection.magnitude > Floats.SmallFloat)
             {
                 // Calculate target rotation for Y-axis rotation (top-down)
-                float angle = Mathf.Atan2(direction.x, direction.y) * Mathf.Rad2Deg;
+                float angle = Mathf.Atan2(aimDirection.x, aimDirection.y) * Mathf.Rad2Deg;
                 Quaternion targetRotation = Quaternion.AngleAxis(angle, Vector3.up);
 
-                // Smooth rotation interpolation
                 _transform.rotation = Quaternion.Slerp(_transform.rotation, targetRotation, _rotationSpeed * Time.deltaTime);
             }
         }
@@ -65,7 +64,7 @@ namespace Core.Player
         {
             if (_inputHandler.FireInput && _weaponController != null)
             {
-                Vector2 aimDirection = _inputHandler.AimDirection;
+                Vector2 aimDirection = CalculateAimDirection();
                 _weaponController.TryFire(aimDirection);
             }
         }
@@ -83,5 +82,20 @@ namespace Core.Player
         public bool IsAlive() => _health.IsAlive;
 
         public string GetCurrentWeaponName() => _weaponController.GetCurrentWeaponName() ?? "None";
+
+        private Vector2 CalculateAimDirection()
+        {
+            Vector2 playerPos = new(_transform.position.x, _transform.position.z);
+
+            if (_inputHandler.IsUsingMovementForAim)
+            {
+                return _inputHandler.RawAimInput;
+            }
+            else
+            {
+                Vector2 targetPos = _inputHandler.RawAimInput;
+                return (targetPos - playerPos).normalized;
+            }
+        }
     }
 }

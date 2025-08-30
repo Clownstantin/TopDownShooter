@@ -17,4 +17,10 @@ MonoBehaviour:
   <InitialSpawnRate>k__BackingField: 2
   <SpawnRateIncrease>k__BackingField: 0.1
   <MaxEnemies>k__BackingField: 20
-  <EnemySpawnData>k__BackingField: []
+  <EnemySpawnData>k__BackingField:
+  - prefab: {fileID: 4003430629802604509, guid: ff00b355a33ec23439ef561be7b6ea27, type: 3}
+    weight: 70
+    poolSize: 10
+  - prefab: {fileID: 6534703640624406319, guid: 2948db96892fcfe4e9e8d9e9c167472d, type: 3}
+    weight: 70
+    poolSize: 10

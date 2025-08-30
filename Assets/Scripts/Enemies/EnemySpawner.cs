@@ -87,7 +87,7 @@ namespace Core.Enemies
                 return;
 
             // Choose random enemy type based on weights
-            BaseEnemy enemyPrefab = _spawnConfig.ChooseRandomEnemy();
+            BaseEnemy enemyPrefab = _spawnConfig.GetRandomEnemy();
             if (enemyPrefab == null)
                 return;
 
@@ -95,22 +95,9 @@ namespace Core.Enemies
             Vector3 spawnPosition = GetRandomSpawnPosition();
 
             // Spawn enemy
-            BaseEnemy enemy = null;
             string poolName = $"{enemyPrefab.GetType().Name}_Pool";
-
-            if (_poolManager != null)
-            {
-                enemy = _poolManager.GetFromPool<BaseEnemy>(poolName);
-            }
-
-            if (enemy == null)
-            {
-                enemy = Instantiate(enemyPrefab, spawnPosition, Quaternion.identity);
-            }
-            else
-            {
-                enemy.transform.position = spawnPosition;
-            }
+            BaseEnemy enemy = _poolManager.GetFromPool<BaseEnemy>(poolName);
+            enemy.transform.position = spawnPosition;
 
             // Initialize enemy
             enemy.Initialize(_playerTransform);

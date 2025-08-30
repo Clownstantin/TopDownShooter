@@ -2,9 +2,6 @@ using UnityEngine;
 
 namespace Core.Enemies
 {
-    /// <summary>
-    /// Fast enemy with higher speed but lower health
-    /// </summary>
     public class FastEnemy : BaseEnemy
     {
         [Header("Fast Enemy Settings")]
@@ -18,23 +15,6 @@ namespace Core.Enemies
         private Vector3 _dashDirection;
 
         public override float DetectionRange => 25f;
-
-        protected override void Awake()
-        {
-            base.Awake();
-
-            // Configure fast enemy stats
-            maxHealth = 15;
-            moveSpeed = 4f;
-            contactDamage = 1;
-            scoreValue = 15;
-
-            // Apply settings to components
-            if (_health != null)
-                _health.SetMaxHealth(maxHealth);
-            if (_movement != null)
-                _movement.SetMoveSpeed(moveSpeed);
-        }
 
         public override void UpdateAI()
         {
@@ -73,9 +53,7 @@ namespace Core.Enemies
             _lastDashTime = Time.time;
             _dashDirection = GetDirectionToTarget();
 
-            // Set higher speed for dash
-            if (_movement != null)
-                _movement.SetMoveSpeed(_dashSpeed);
+            _movement.SetMoveSpeed(_dashSpeed);
         }
 
         private void UpdateDash()
@@ -88,17 +66,13 @@ namespace Core.Enemies
 
             // Continue dashing in the same direction
             Vector2 dashDirection2D = new(_dashDirection.x, _dashDirection.z);
-            if (_movement != null)
-                _movement.Move(dashDirection2D);
+            _movement.Move(dashDirection2D);
         }
 
         private void EndDash()
         {
             _isDashing = false;
-
-            // Reset to normal speed
-            if (_movement != null)
-                _movement.SetMoveSpeed(moveSpeed);
+            _movement.ResetMoveSpeed();
         }
 
         public override void OnSpawn()

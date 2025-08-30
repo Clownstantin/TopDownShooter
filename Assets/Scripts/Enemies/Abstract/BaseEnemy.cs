@@ -6,8 +6,6 @@ namespace Core.Enemies
     public abstract class BaseEnemy : MonoBehaviour, IEnemyAI, IPoolable
     {
         [Header("Enemy Settings")]
-        [SerializeField] protected int maxHealth = 30;
-        [SerializeField] protected float moveSpeed = 3f;
         [SerializeField] protected int contactDamage = 1;
         [SerializeField] protected int scoreValue = 10;
 
@@ -18,29 +16,21 @@ namespace Core.Enemies
         protected bool _isActive;
 
         public Transform Target => _target;
-        public virtual float DetectionRange => 50f; // Large range for top-down
+        public virtual float DetectionRange => 100f;
         public bool IsActive => _isActive;
 
         protected virtual void Awake()
         {
             _health = GetComponent<Health>();
             _movement = GetComponent<Movement>();
-
-            // Init components
-            _health.SetMaxHealth(maxHealth);
-            _movement.SetMoveSpeed(moveSpeed);
         }
 
         protected virtual void Start()
         {
             _eventSystem = ServiceLocator.Get<EventSystem>();
-
-            // Subscribe to health events
-            if (_health != null)
-            {
-                // We'll handle death in Update for now
-            }
+            _eventSystem.Subscribe<GameOverEvent>(OnGameOver);
         }
+
 
         protected virtual void Update()
         {
@@ -59,10 +49,8 @@ namespace Core.Enemies
         protected virtual void OnTriggerEnter(Collider other)
         {
             // Deal contact damage to player
-            if (other.CompareTag(Strings.PlayerTag) && other.TryGetComponent(out Health playerHealth))
+            if (other.CompareTag(Strings.PlayerTag) && other.TryGetComponent(out IDamageable playerHealth))
                 playerHealth.TakeDamage(contactDamage);
-
-            OnDeath();
         }
 
         public virtual void Initialize(Transform target)
@@ -105,13 +93,9 @@ namespace Core.Enemies
             // Return to pool or deactivate
             PoolManager poolManager = ServiceLocator.Get<PoolManager>();
             if (poolManager != null)
-            {
                 poolManager.ReturnToPool($"{GetType().Name}_Pool", this);
-            }
             else
-            {
                 gameObject.SetActive(false);
-            }
         }
 
         protected float GetDistanceToTarget()
@@ -128,5 +112,7 @@ namespace Core.Enemies
         }
 
         protected bool IsTargetInRange() => GetDistanceToTarget() <= DetectionRange;
+
+        private void OnGameOver(GameOverEvent _) => OnDespawn();
     }
 }

@@ -17,7 +17,7 @@ namespace Core.Enemies
         [Header("Enemy Data")]
         [field: SerializeField] public EnemySpawnData[] EnemySpawnData { get; private set; }
 
-        public BaseEnemy ChooseRandomEnemy()
+        public BaseEnemy GetRandomEnemy()
         {
             if (EnemySpawnData == null || EnemySpawnData.Length == 0)
                 return null;

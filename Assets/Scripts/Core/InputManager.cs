@@ -1,4 +1,3 @@
-using Core.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -12,23 +11,23 @@ namespace Core
 
         private Camera _mainCamera;
         private InputSystem_Actions _inputActions;
-        private Transform _playerTransform;
 
         // Input values
         private Vector2 _movementInput;
-        private Vector2 _aimDirection;
+        private Vector2 _rawAimInput; // Raw screen/world position or movement direction
+        private bool _isUsingMovementForAim; // Flag to indicate if using movement for aiming
         private bool _fireInput;
         private bool _weaponSwitchInput;
 
         public Vector2 MovementInput => _movementInput;
-        public Vector2 AimDirection => _aimDirection;
+        public Vector2 RawAimInput => _rawAimInput;
+        public bool IsUsingMovementForAim => _isUsingMovementForAim;
         public bool FireInput => _fireInput;
         public bool WeaponSwitchInput => _weaponSwitchInput;
 
         private void Awake()
         {
             _mainCamera = Camera.main;
-            _playerTransform = FindFirstObjectByType<PlayerController>().transform;
             _inputActions = new InputSystem_Actions();
 
             // Auto-detect mobile platform
@@ -118,18 +117,23 @@ namespace Core
 
                 if (hasScreenTouch)
                 {
-                    // Aim towards touch position
-                    CalculateAimDirection(true);
+                    // Use world position from touch
+                    CalculateWorldAimPosition(true);
+                    _isUsingMovementForAim = false;
                 }
                 else if (_movementInput.magnitude > _joystickDeadZone)
                 {
-                    Vector3 movementDir = new(_movementInput.x, 0f, _movementInput.y);
-                    Vector3 dir = movementDir + _playerTransform.position;
-                    _aimDirection = new Vector2(dir.x, dir.z);
+                    // Use movement direction for aiming
+                    _rawAimInput = _movementInput.normalized;
+                    _isUsingMovementForAim = true;
                 }
             }
             else
-                CalculateAimDirection();
+            {
+                // Use world position from mouse
+                CalculateWorldAimPosition();
+                _isUsingMovementForAim = false;
+            }
         }
 
         private bool HasScreenTouchOutsideJoystick()
@@ -165,15 +169,14 @@ namespace Core
             return Vector3.zero;
         }
 
-        private void CalculateAimDirection(bool isMobile = false)
+        private void CalculateWorldAimPosition(bool isMobile = false)
         {
             Vector2? targetPos = isMobile ? Touchscreen.current?.primaryTouch?.position.ReadValue()
                                           : Mouse.current?.position.ReadValue();
             if (targetPos.HasValue)
             {
                 Vector3 worldPos = ScreenToWorldPointOnPlane(targetPos.Value);
-                Vector3 dir = worldPos - _playerTransform.position;
-                _aimDirection = new Vector2(dir.x, dir.z);
+                _rawAimInput = new Vector2(worldPos.x, worldPos.z);
             }
         }
     }

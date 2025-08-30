@@ -11,6 +11,7 @@ namespace Components
         [SerializeField] private float _deceleration = 10f;
         [SerializeField] private bool _smoothMovement = true;
 
+        private float _baseMoveSpeed;
         private Vector3 _currentVelocity;
         private Vector3 _targetVelocity;
         private CharacterController _characterController;
@@ -22,6 +23,8 @@ namespace Components
 
         private void Awake()
         {
+            _baseMoveSpeed = _moveSpeed;
+
             _rigidbody = GetComponent<Rigidbody>();
             _characterController = GetComponent<CharacterController>();
         }
@@ -45,6 +48,8 @@ namespace Components
         }
 
         public void SetMoveSpeed(float newSpeed) => _moveSpeed = Mathf.Max(0f, newSpeed);
+
+        public void ResetMoveSpeed() => _moveSpeed = _baseMoveSpeed;
 
         public void Stop()
         {

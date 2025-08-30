@@ -10,23 +10,6 @@ namespace Core.Enemies
 
         public override float DetectionRange => 30f;
 
-        protected override void Awake()
-        {
-            base.Awake();
-
-            // Configure basic enemy stats
-            maxHealth = 20;
-            moveSpeed = 2.5f;
-            contactDamage = 1;
-            scoreValue = 10;
-
-            // Apply settings to components
-            if (_health != null)
-                _health.SetMaxHealth(maxHealth);
-            if (_movement != null)
-                _movement.SetMoveSpeed(moveSpeed);
-        }
-
         public override void UpdateAI()
         {
             if (_target == null || !IsTargetInRange())
@@ -43,9 +26,7 @@ namespace Core.Enemies
             {
                 // Stop moving when close enough
                 if (_movement != null)
-                {
                     _movement.Stop();
-                }
             }
 
             RotateTowardTarget();

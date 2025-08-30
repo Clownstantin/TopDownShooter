@@ -45,7 +45,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7073b87aa9a8df44b9a6e9dfe8faee58, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _playerLives: 3
+  _playerLives: 5
   _gameTime: 0
 --- !u!114 &5540083789280638583
 MonoBehaviour:
